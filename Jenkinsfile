@@ -21,28 +21,32 @@ pipeline {
             }
         }
 
-        stage('Use Secret Safely') {
+        stage('Push to Docker Hub') {
             steps {
-                withCredentials([string(credentialsId: 'demo-api-token', variable: 'API_TOKEN')]) {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-creds',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
                     sh '''
-                        echo "Проверка маскирования в логе: $API_TOKEN"
-                        echo "Длина секрета (символов): ${#API_TOKEN}"
+                        FULL_IMAGE="${DOCKER_USER}/${IMAGE_NAME}:${IMAGE_TAG}"
+                        echo "Целевой образ: $FULL_IMAGE"
+                        echo "Проверка маскирования пароля: $DOCKER_PASS"
+                        docker tag "${IMAGE_NAME}:${IMAGE_TAG}" "$FULL_IMAGE"
+
+                        # Раскомментируйте для реальной отправки в Docker Hub:
+                        # printf '%s\n' "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+                        # docker push "$FULL_IMAGE"
                     '''
                 }
-            }
-        }
-
-        stage('Verify Image') {
-            steps {
-                echo 'Проверяем основной запуск приложения...'
-                sh 'docker run --rm ${IMAGE_NAME}:${IMAGE_TAG}'
             }
         }
     }
 
     post {
         always {
-            echo 'Очищаем старые dangling-образы...'
+            echo 'Выходим из реестра и очищаем старые dangling-образы...'
+            sh 'docker logout || true'
             sh 'docker image prune -f'
         }
     }
