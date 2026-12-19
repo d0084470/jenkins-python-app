@@ -21,6 +21,17 @@ pipeline {
             }
         }
 
+        stage('Use Secret Safely') {
+            steps {
+                withCredentials([string(credentialsId: 'demo-api-token', variable: 'API_TOKEN')]) {
+                    sh '''
+                        echo "Проверка маскирования в логе: $API_TOKEN"
+                        echo "Длина секрета (символов): ${#API_TOKEN}"
+                    '''
+                }
+            }
+        }
+
         stage('Verify Image') {
             steps {
                 echo 'Проверяем основной запуск приложения...'
