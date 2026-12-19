@@ -33,10 +33,6 @@ pipeline {
                         echo "Целевой образ: $FULL_IMAGE"
                         echo "Проверка маскирования пароля: $DOCKER_PASS"
                         docker tag "${IMAGE_NAME}:${IMAGE_TAG}" "$FULL_IMAGE"
-
-                        # Раскомментируйте для реальной отправки в Docker Hub:
-                        # printf '%s\n' "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
-                        # docker push "$FULL_IMAGE"
                     '''
                 }
             }
