@@ -1,3 +1,10 @@
+FROM python:3.11-slim
+WORKDIR /app
+COPY app.py test_app.py ./
+CMD ["python", "app.py"]
+EOF
+
+cat << 'EOF' > Jenkinsfile
 pipeline {
     agent any
 
@@ -7,13 +14,6 @@ pipeline {
     }
 
     stages {
-        stage('Test') {
-            steps {
-                echo 'Запускаем модульные тесты внутри контейнера Python...'
-                sh 'docker run --rm -v "$WORKSPACE":/app -w /app python:3.11-slim python test_app.py'
-            }
-        }
-
         stage('Build Docker Image') {
             steps {
                 echo "Собираем образ ${IMAGE_NAME}:${IMAGE_TAG}..."
@@ -21,9 +21,16 @@ pipeline {
             }
         }
 
+        stage('Test') {
+            steps {
+                echo 'Запускаем модульные тесты внутри собранного образа...'
+                sh 'docker run --rm ${IMAGE_NAME}:${IMAGE_TAG} python test_app.py'
+            }
+        }
+
         stage('Verify Image') {
             steps {
-                echo 'Проверяем работу собранного контейнера...'
+                echo 'Проверяем основной запуск приложения...'
                 sh 'docker run --rm ${IMAGE_NAME}:${IMAGE_TAG}'
             }
         }
